@@ -1,11 +1,11 @@
 use std::time::Instant;
 
-use crate::problems::day1::{part1, part2};
+use crate::problems::day2::{part1, part2};
 
 mod problems;
 
 fn main() {
-    let input = include_str!("inputs/day1.txt");
+    let input = include_str!("inputs/day2.txt");
     let start = Instant::now();
 
     let answer = part1(input);
