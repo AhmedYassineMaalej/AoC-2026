@@ -1,78 +1,66 @@
 #[derive(Debug)]
-struct Barcode {
-    colors: Vec<Color>,
+struct Barcode<'a> {
+    colors: &'a [u8],
 }
 
-impl Barcode {
-    fn parse(line: &str) -> Self {
+impl<'a> Barcode<'a> {
+    fn parse(line: &'a str) -> Self {
         Self {
-            colors: line.chars().map(Color::parse).collect(),
+            colors: line.as_bytes(),
         }
     }
 
+    /// returns the minimum cost of printing this barcode
+    /// this works by trying to find a pattern of length 1, 2 and so on
     fn print_cost(&self) -> usize {
         for pattern_length in 1.. {
-            if let Some(pattern) = self.construct_pattern(pattern_length) {
-                return pattern.length();
+            if self.has_pattern_of_length(pattern_length) {
+                return pattern_length;
             }
         }
 
         unreachable!()
     }
 
-    fn length(&self) -> usize {
-        self.colors.len()
-    }
-
-    fn construct_pattern(&self, len: usize) -> Option<Self> {
-        let mut pattern = vec![Color::Any; len];
-
-        for (idx, color) in self.colors.iter().enumerate() {
-            if *color == Color::Any {
-                continue;
+    /// returns whether a pattern of length `len` can cover the barcode
+    /// to test whether a pattern of length `n` can be constructed,
+    /// the colors at `0`, `n`, `2n`, ... must be the same
+    /// the colors at `1`, `n + 1`, `2n + 1`, ... must be the same
+    /// the colors at `2`, `n + 2`, `2n + 2`, ... must be the same
+    /// and so on.
+    fn has_pattern_of_length(&self, len: usize) -> bool {
+        for remainder in 0..len {
+            let colors = self.get_colors(remainder, len);
+            if !all_equal(colors) {
+                return false;
             }
-
-            if pattern[idx % len] == *color {
-                continue;
-            }
-
-            if pattern[idx % len] != Color::Any {
-                return None;
-            }
-
-            pattern[idx % len] = *color;
         }
 
-        Some(Self { colors: pattern })
+        true
+    }
+
+    /// get all colors of this barcode of index equal to `start + k * step`
+    fn get_colors(&self, start: usize, step: usize) -> impl Iterator<Item = &u8> {
+        self.colors
+            .iter()
+            .skip(start)
+            .step_by(step)
+            .filter(|color| **color != b'?')
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Copy)]
-enum Color {
-    Red,
-    Orange,
-    Green,
-    Yellow,
-    Blue,
-    Violet,
-    Any,
-}
-
-impl Color {
-    fn parse(value: char) -> Self {
-        match value {
-            'r' => Self::Red,
-            'o' => Self::Orange,
-            'y' => Self::Yellow,
-            'g' => Self::Green,
-            'b' => Self::Blue,
-            'v' => Self::Violet,
-            '?' => Self::Any,
-            _ => unreachable!(),
-        }
+fn all_equal<I>(mut iter: I) -> bool
+where
+    I: Iterator,
+    I::Item: PartialEq,
+{
+    match iter.next() {
+        Some(first) => iter.all(|x| x == first),
+        None => true,
     }
 }
 
+#[allow(unused)]
 pub fn part1(input: &str) -> usize {
     let barcodes = input.lines().map(Barcode::parse);
 
@@ -84,8 +72,10 @@ pub fn part1(input: &str) -> usize {
     total
 }
 
+#[allow(unused)]
 pub fn part2(input: &str) -> usize {
-    let barcode = Barcode::parse(&input.replace('\n', ""));
+    let binding = input.replace('\n', "");
+    let barcode = Barcode::parse(&binding);
 
     barcode.print_cost()
 }
@@ -94,5 +84,5 @@ pub fn part2(input: &str) -> usize {
 fn test_construct_pattern() {
     let barcode = Barcode::parse("rgbrgbrgbr");
 
-    dbg!(barcode.construct_pattern(3));
+    dbg!(barcode.has_pattern_of_length(3));
 }
