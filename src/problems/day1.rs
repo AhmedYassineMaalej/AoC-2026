@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 
 #[allow(unused)]
 pub fn part1(input: &str) -> usize {
-    let mut ids = vec![0; 1000];
+    let mut ids = [0; 1000];
 
     input
         .lines()
@@ -25,7 +25,7 @@ pub fn part1(input: &str) -> usize {
 
 #[allow(unused)]
 pub fn part2(input: &str) -> usize {
-    let mut ids = vec![0; 1000];
+    let mut ids = [0; 1000];
 
     input
         .lines()

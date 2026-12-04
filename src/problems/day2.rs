@@ -1,5 +1,3 @@
-use std::cmp::Reverse;
-
 fn index_of(waypoint: char) -> i32 {
     match waypoint {
         'r' => 0,
